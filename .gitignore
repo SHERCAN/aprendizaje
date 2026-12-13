@@ -1,0 +1,35 @@
+# Cargo
+target/
+Cargo.lock
+
+# Trunk
+dist/
+.trunk-lock
+
+# Herramientas
+.tools/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (solo para e2e)
+node_modules/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Gráficos de conocimiento
+graphify-out/
+
+# Build temporal
+*.wasm
+*.js.map
+*.css.map

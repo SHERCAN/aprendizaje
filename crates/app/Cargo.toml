@@ -1,0 +1,69 @@
+[package]
+name = "lectura-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PWA didáctica de lectura infantil (Leptos + WASM)"
+repository.workspace = true
+
+[[bin]]
+name = "lectura"
+path = "src/main.rs"
+
+[dependencies]
+lectura-domain.workspace = true
+
+leptos = { version = "0.8.23", features = ["csr"] }
+console_error_panic_hook = "0.1.7"
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
+serde.workspace = true
+serde_json.workspace = true
+serde-wasm-bindgen = "0.6.5"
+rexie = "0.6.2"
+gloo-timers = { version = "0.4.1", features = ["futures"] }
+
+[dependencies.web-sys]
+version = "0.3.107"
+features = [
+  "Window",
+  "Document",
+  "Element",
+  "Node",
+  "HtmlElement",
+  "HtmlInputElement",
+  "HtmlAnchorElement",
+  "HtmlAudioElement",
+  "HtmlMediaElement",
+  "HtmlCollection",
+  "Event",
+  "EventTarget",
+  "MouseEvent",
+  "KeyboardEvent",
+  "PointerEvent",
+  "File",
+  "FileList",
+  "FileReader",
+  "Blob",
+  "BlobPropertyBag",
+  "Url",
+  "Location",
+  "Navigator",
+  "Storage",
+  "StorageManager",
+  "ServiceWorkerContainer",
+  "ServiceWorkerRegistration",
+  "ServiceWorker",
+  "AudioContext",
+  "AudioNode",
+  "AudioParam",
+  "AudioDestinationNode",
+  "OscillatorNode",
+  "OscillatorType",
+  "GainNode",
+  "SpeechSynthesis",
+  "SpeechSynthesisUtterance",
+  "SpeechSynthesisVoice",
+]

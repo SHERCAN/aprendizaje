@@ -1,0 +1,15 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Sin hash en los nombres: el HTML/WASM pesa lo mismo y el service worker
+# generado apunta a rutas estables y legibles.
+filehash = false
+minify = "on_release"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 1420
+open = false
+
+[watch]
+ignore = [".tools", "graphify-out", "dist", "target"]

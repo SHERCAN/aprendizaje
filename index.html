@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-419">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Aprendo a leer · Sílabas y primeras palabras</title>
+    <meta
+      name="description"
+      content="Juego tranquilo y sin conexión para dar los primeros pasos con las letras. Sin cuentas, sin anuncios y sin telemetría."
+    />
+    <meta name="theme-color" content="#fdf6ec" />
+    <meta name="color-scheme" content="light" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link data-trunk rel="css" href="styles/main.css" />
+    <link data-trunk rel="copy-file" href="manifest.webmanifest" />
+    <link data-trunk rel="copy-dir" href="assets/illustrations" />
+    <link data-trunk rel="copy-dir" href="assets/fonts" />
+    <link data-trunk rel="copy-dir" href="assets/icons" />
+    <link
+      data-trunk
+      rel="rust"
+      href="crates/app/Cargo.toml"
+      data-bin="lectura"
+      data-wasm-opt="z"
+      data-wasm-opt-params="--all-features"
+    />
+  </head>
+  <body>
+    <noscript>
+      <p class="noscript">
+        Esta aplicación necesita JavaScript para funcionar. Es un juego offline que se
+        ejecuta por completo en tu dispositivo.
+      </p>
+    </noscript>
+    <script>
+      // Registro del service worker: la app queda disponible sin conexión.
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {
+            // Sin service worker la app sigue funcionando, solo pierde el modo offline.
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

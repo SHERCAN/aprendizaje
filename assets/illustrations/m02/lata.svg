@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Una lata de conservas">
+  <title>Una lata de conservas</title>
+  <rect width="400" height="400" rx="48" fill="#eafbea"/>
+  <circle cx="200" cy="172" r="128" fill="#ffffff" opacity="0.72"/>
+  <circle cx="200" cy="172" r="128" fill="none" stroke="#8fd18f" stroke-width="6" opacity="0.9"/>
+  <text x="200" y="196" font-size="132" text-anchor="middle" dominant-baseline="middle">🥫</text>
+  <text x="200" y="336" font-family="Andika, 'Segoe UI', Verdana, sans-serif" font-size="52" font-weight="700" text-anchor="middle" fill="#1d5b2a">lata</text>
+</svg>

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "locale": "es-419",
+  "illustration_license": "CC0-1.0",
+  "module": {
+    "id": "m00",
+    "order": 0,
+    "title": "Las vocales y los sonidos iniciales",
+    "description": "Escuchar, reconocer y nombrar las vocales A, E, I, O, U.",
+    "new_graphemes": ["a", "e", "i", "o", "u"],
+    "syllables": ["a", "e", "i", "o", "u"],
+    "sight_words": [],
+    "words": [
+      {
+        "id": "avion",
+        "text": "avión",
+        "syllables": ["a", "vión"],
+        "decodable": false,
+        "initial_sound": "a",
+        "image": "illustrations/m00/avion.svg",
+        "image_alt": "Un avión de papel volando",
+        "syllable_distractors": [],
+        "image_distractors": []
+      },
+      {
+        "id": "elefante",
+        "text": "elefante",
+        "syllables": ["e", "le", "fan", "te"],
+        "decodable": false,
+        "initial_sound": "e",
+        "image": "illustrations/m00/elefante.svg",
+        "image_alt": "Un elefante gris",
+        "syllable_distractors": [],
+        "image_distractors": []
+      },
+      {
+        "id": "iglu",
+        "text": "iglú",
+        "syllables": ["i", "glú"],
+        "decodable": false,
+        "initial_sound": "i",
+        "image": "illustrations/m00/iglu.svg",
+        "image_alt": "Un iglú de hielo",
+        "syllable_distractors": [],
+        "image_distractors": []
+      },
+      {
+        "id": "oso",
+        "text": "oso",
+        "syllables": ["o", "so"],
+        "decodable": false,
+        "initial_sound": "o",
+        "image": "illustrations/m00/oso.svg",
+        "image_alt": "Un oso pardo",
+        "syllable_distractors": [],
+        "image_distractors": []
+      },
+      {
+        "id": "uva",
+        "text": "uva",
+        "syllables": ["u", "va"],
+        "decodable": false,
+        "initial_sound": "u",
+        "image": "illustrations/m00/uva.svg",
+        "image_alt": "Un racimo de uvas",
+        "syllable_distractors": [],
+        "image_distractors": []
+      }
+    ],
+    "pseudowords": [],
+    "sentences": []
+  }
+}

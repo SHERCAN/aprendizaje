@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "locale": "es-419",
+  "illustration_license": "CC0-1.0",
+  "module": {
+    "id": "m02",
+    "order": 2,
+    "title": "Las consonantes L, S y T",
+    "description": "Ampliar el repertorio silábico y leer las primeras frases decodificables.",
+    "new_graphemes": ["l", "s", "t"],
+    "syllables": [
+      "la", "le", "li", "lo", "lu",
+      "sa", "se", "si", "so", "su",
+      "ta", "te", "ti", "to", "tu"
+    ],
+    "sight_words": ["el", "es", "de", "y", "la"],
+    "words": [
+      {
+        "id": "mesa",
+        "text": "mesa",
+        "syllables": ["me", "sa"],
+        "decodable": true,
+        "image": "illustrations/m02/mesa.svg",
+        "image_alt": "Una mesa de madera con cuatro patas",
+        "syllable_distractors": ["ma", "so", "me"],
+        "image_distractors": [
+          { "word": "lata", "similar": false },
+          { "word": "moto", "similar": true }
+        ]
+      },
+      {
+        "id": "sala",
+        "text": "sala",
+        "syllables": ["sa", "la"],
+        "decodable": true,
+        "image": "illustrations/m02/sala.svg",
+        "image_alt": "Una sala con un sofá",
+        "syllable_distractors": ["sa", "se", "lo"],
+        "image_distractors": [
+          { "word": "mesa", "similar": true },
+          { "word": "sopa", "similar": false }
+        ]
+      },
+      {
+        "id": "pata",
+        "text": "pata",
+        "syllables": ["pa", "ta"],
+        "decodable": true,
+        "image": "illustrations/m02/pata.svg",
+        "image_alt": "La huella de una pata de animal",
+        "syllable_distractors": ["pa", "pe", "to"],
+        "image_distractors": [
+          { "word": "lata", "similar": true },
+          { "word": "moto", "similar": false }
+        ]
+      },
+      {
+        "id": "lata",
+        "text": "lata",
+        "syllables": ["la", "ta"],
+        "decodable": true,
+        "image": "illustrations/m02/lata.svg",
+        "image_alt": "Una lata de conservas",
+        "syllable_distractors": ["la", "le", "to"],
+        "image_distractors": [
+          { "word": "pata", "similar": true },
+          { "word": "lupa", "similar": false }
+        ]
+      },
+      {
+        "id": "sopa",
+        "text": "sopa",
+        "syllables": ["so", "pa"],
+        "decodable": true,
+        "image": "illustrations/m02/sopa.svg",
+        "image_alt": "Un plato de sopa caliente",
+        "syllable_distractors": ["so", "sa", "po"],
+        "image_distractors": [
+          { "word": "sapo", "similar": true },
+          { "word": "suma", "similar": false }
+        ]
+      },
+      {
+        "id": "suma",
+        "text": "suma",
+        "syllables": ["su", "ma"],
+        "decodable": true,
+        "image": "illustrations/m02/suma.svg",
+        "image_alt": "El signo de sumar",
+        "syllable_distractors": ["su", "so", "ma"],
+        "image_distractors": [
+          { "word": "sopa", "similar": false },
+          { "word": "mesa", "similar": true }
+        ]
+      },
+      {
+        "id": "lupa",
+        "text": "lupa",
+        "syllables": ["lu", "pa"],
+        "decodable": true,
+        "image": "illustrations/m02/lupa.svg",
+        "image_alt": "Una lupa de aumento",
+        "syllable_distractors": ["lu", "la", "po"],
+        "image_distractors": [
+          { "word": "lata", "similar": true },
+          { "word": "pelota", "similar": false }
+        ]
+      },
+      {
+        "id": "sapo",
+        "text": "sapo",
+        "syllables": ["sa", "po"],
+        "decodable": true,
+        "image": "illustrations/m02/sapo.svg",
+        "image_alt": "Un sapo verde",
+        "syllable_distractors": ["sa", "so", "pa"],
+        "image_distractors": [
+          { "word": "sopa", "similar": true },
+          { "word": "mula", "similar": false }
+        ]
+      },
+      {
+        "id": "mula",
+        "text": "mula",
+        "syllables": ["mu", "la"],
+        "decodable": true,
+        "image": "illustrations/m02/mula.svg",
+        "image_alt": "Una mula de carga",
+        "syllable_distractors": ["mu", "ma", "lo"],
+        "image_distractors": [
+          { "word": "moto", "similar": true },
+          { "word": "sapo", "similar": false }
+        ]
+      },
+      {
+        "id": "pelota",
+        "text": "pelota",
+        "syllables": ["pe", "lo", "ta"],
+        "decodable": true,
+        "image": "illustrations/m02/pelota.svg",
+        "image_alt": "Una pelota de fútbol",
+        "syllable_distractors": ["pe", "po", "la", "to"],
+        "image_distractors": [
+          { "word": "lupa", "similar": false },
+          { "word": "moto", "similar": true }
+        ]
+      },
+      {
+        "id": "tomate",
+        "text": "tomate",
+        "syllables": ["to", "ma", "te"],
+        "decodable": true,
+        "image": "illustrations/m02/tomate.svg",
+        "image_alt": "Un tomate rojo",
+        "syllable_distractors": ["to", "ta", "me", "te"],
+        "image_distractors": [
+          { "word": "pelota", "similar": true },
+          { "word": "sopa", "similar": false }
+        ]
+      },
+      {
+        "id": "moto",
+        "text": "moto",
+        "syllables": ["mo", "to"],
+        "decodable": true,
+        "image": "illustrations/m02/moto.svg",
+        "image_alt": "Una moto roja",
+        "syllable_distractors": ["mo", "ma", "te"],
+        "image_distractors": [
+          { "word": "mula", "similar": true },
+          { "word": "mesa", "similar": false }
+        ]
+      }
+    ],
+    "pseudowords": [
+      { "text": "sipo", "syllables": ["si", "po"] },
+      { "text": "talu", "syllables": ["ta", "lu"] },
+      { "text": "silu", "syllables": ["si", "lu"] }
+    ],
+    "sentences": [
+      { "id": "m02_s1", "text": "Mamá toma sopa.", "words": ["mamá", "toma", "sopa"] },
+      { "id": "m02_s2", "text": "Papá pasa la pelota.", "words": ["papá", "pasa", "la", "pelota"] },
+      { "id": "m02_s3", "text": "El sapo sale.", "words": ["el", "sapo", "sale"] },
+      { "id": "m02_s4", "text": "La sopa es de mamá.", "words": ["la", "sopa", "es", "de", "mamá"] },
+      { "id": "m02_s5", "text": "La sala es de mamá.", "words": ["la", "sala", "es", "de", "mamá"] }
+    ]
+  }
+}

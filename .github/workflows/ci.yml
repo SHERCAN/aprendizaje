@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TARGET_DIR: ${{ runner.temp }}/target
+  RUST_VERSION: "1.88"
+
+jobs:
+  fmt:
+    name: Formato (cargo fmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt
+      - name: Comprobar formato
+        run: cargo fmt --all -- --check
+
+  clippy:
+    name: Linter (cargo clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+          target: wasm32-unknown-unknown
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: .
+      - name: Clippy workspace
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: Pruebas (cargo test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: .
+      - name: Tests workspace
+        run: cargo test --workspace --message-format short
+
+  curriculum-lint:
+    name: Lint currículo (R1–R12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: .
+      - name: Ejecutar curriculum-lint
+        run: cargo run --release -p curriculum-lint -- assets/curriculum/es-419
+
+  wasm-check:
+    name: Compilación WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          target: wasm32-unknown-unknown
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: .
+      - name: Check wasm
+        run: cargo check -p lectura-app --target wasm32-unknown-unknown --message-format short
+
+  e2e:
+    name: Pruebas e2e (Playwright)
+    runs-on: ubuntu-latest
+    needs: [fmt, clippy, test, curriculum-lint, wasm-check]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          target: wasm32-unknown-unknown
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: .
+      - name: Instalar Node y Playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Instalar dependencias Node
+        run: npm ci
+      - name: Instalar Trunk
+        run: |
+          curl -L -o trunk.tar.gz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
+          tar -xzf trunk.tar.gz
+          chmod +x trunk
+          echo "$(pwd)" >> $GITHUB_PATH
+      - name: Build release
+        run: ./trunk build --release
+      - name: Generar service worker
+        run: node scripts/gen-sw.mjs
+      - name: Playwright tests
+        run: npx playwright test --reporter=github
+        env:
+          CI: true

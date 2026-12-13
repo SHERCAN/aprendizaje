@@ -1,0 +1,19 @@
+{
+  "name": "aprendizaje",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego offline para aprender a leer con sílabas (Rust + WASM + Leptos).",
+  "type": "module",
+  "scripts": {
+    "build": "trunk build --release",
+    "build:sw": "node scripts/gen-sw.mjs",
+    "serve": "trunk serve",
+    "serve:dist": "node scripts/serve-dist.mjs",
+    "test:e2e": "playwright test",
+    "placeholders": "node scripts/gen-placeholders.mjs",
+    "icons": "powershell -ExecutionPolicy Bypass -File scripts/gen-icons.ps1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

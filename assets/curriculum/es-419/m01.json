@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "locale": "es-419",
+  "illustration_license": "CC0-1.0",
+  "module": {
+    "id": "m01",
+    "order": 1,
+    "title": "Las consonantes M y P",
+    "description": "Formar las primeras sílabas con M y P y leer palabras con sentido afectivo.",
+    "new_graphemes": ["m", "p"],
+    "syllables": ["ma", "me", "mi", "mo", "mu", "pa", "pe", "pi", "po", "pu"],
+    "sight_words": ["mi", "me"],
+    "words": [
+      {
+        "id": "mama",
+        "text": "mamá",
+        "syllables": ["ma", "má"],
+        "decodable": true,
+        "image": "illustrations/m01/mama.svg",
+        "image_alt": "Una mamá sonriente",
+        "syllable_distractors": ["ma", "me", "pa"],
+        "image_distractors": [
+          { "word": "papa", "similar": true },
+          { "word": "puma", "similar": false }
+        ]
+      },
+      {
+        "id": "papa",
+        "text": "papá",
+        "syllables": ["pa", "pá"],
+        "decodable": true,
+        "image": "illustrations/m01/papa.svg",
+        "image_alt": "Un papá sonriente",
+        "syllable_distractors": ["pa", "pe", "ma"],
+        "image_distractors": [
+          { "word": "mama", "similar": true },
+          { "word": "mapa", "similar": false }
+        ]
+      },
+      {
+        "id": "mapa",
+        "text": "mapa",
+        "syllables": ["ma", "pa"],
+        "decodable": true,
+        "image": "illustrations/m01/mapa.svg",
+        "image_alt": "Un mapa desplegado",
+        "syllable_distractors": ["ma", "me", "po"],
+        "image_distractors": [
+          { "word": "mama", "similar": true },
+          { "word": "puma", "similar": false }
+        ]
+      },
+      {
+        "id": "puma",
+        "text": "puma",
+        "syllables": ["pu", "ma"],
+        "decodable": true,
+        "image": "illustrations/m01/puma.svg",
+        "image_alt": "Un puma de montaña",
+        "syllable_distractors": ["pu", "po", "ma"],
+        "image_distractors": [
+          { "word": "mapa", "similar": true },
+          { "word": "mimo", "similar": false }
+        ]
+      },
+      {
+        "id": "pipa",
+        "text": "pipa",
+        "syllables": ["pi", "pa"],
+        "decodable": true,
+        "image": "illustrations/m01/pipa.svg",
+        "image_alt": "Una pipa de burbujas",
+        "syllable_distractors": ["pi", "pe", "pa"],
+        "image_distractors": [
+          { "word": "mapa", "similar": true },
+          { "word": "pomo", "similar": false }
+        ]
+      },
+      {
+        "id": "mimo",
+        "text": "mimo",
+        "syllables": ["mi", "mo"],
+        "decodable": true,
+        "image": "illustrations/m01/mimo.svg",
+        "image_alt": "Dos máscaras de mimo",
+        "syllable_distractors": ["mi", "me", "mu"],
+        "image_distractors": [
+          { "word": "pomo", "similar": true },
+          { "word": "puma", "similar": false }
+        ]
+      },
+      {
+        "id": "pomo",
+        "text": "pomo",
+        "syllables": ["po", "mo"],
+        "decodable": true,
+        "image": "illustrations/m01/pomo.svg",
+        "image_alt": "Un pomo de vidrio con tapa",
+        "syllable_distractors": ["po", "pa", "mu"],
+        "image_distractors": [
+          { "word": "mimo", "similar": true },
+          { "word": "pipa", "similar": false }
+        ]
+      },
+      {
+        "id": "ama",
+        "text": "ama",
+        "syllables": ["a", "ma"],
+        "decodable": true,
+        "image": "illustrations/m01/ama.svg",
+        "image_alt": "Un corazón que representa amar",
+        "syllable_distractors": ["a", "e", "ma"],
+        "image_distractors": [
+          { "word": "mama", "similar": true },
+          { "word": "papa", "similar": false }
+        ]
+      }
+    ],
+    "pseudowords": [
+      { "text": "mupa", "syllables": ["mu", "pa"] },
+      { "text": "pimo", "syllables": ["pi", "mo"] },
+      { "text": "mapi", "syllables": ["ma", "pi"] }
+    ],
+    "sentences": [
+      { "id": "m01_s1", "text": "Mamá ama a papá.", "words": ["mamá", "ama", "a", "papá"] },
+      { "id": "m01_s2", "text": "Mi mamá me ama.", "words": ["mi", "mamá", "me", "ama"] },
+      { "id": "m01_s3", "text": "Papá ama a mamá.", "words": ["papá", "ama", "a", "mamá"] }
+    ]
+  }
+}

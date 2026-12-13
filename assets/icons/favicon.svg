@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aprendo a leer">
+  <title>Aprendo a leer</title>
+  <rect width="512" height="512" rx="112" fill="#1f6f8b"/>
+  <circle cx="368" cy="140" r="46" fill="#fbbf24"/>
+  <path d="M70 208c58-26 118-26 186 6v198c-68-32-128-32-186-6z" fill="#ffffff"/>
+  <path d="M442 208c-58-26-118-26-186 6v198c68-32 128-32 186-6z" fill="#eaf6f7"/>
+  <path d="M256 214v198" stroke="#1f6f8b" stroke-width="12" stroke-linecap="round"/>
+  <path d="M108 246c40-14 78-14 116 2M108 288c40-14 78-14 116 2M108 330c40-14 78-14 116 2" stroke="#bfe3ef" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M288 248c38-16 76-16 116-2M288 290c38-16 76-16 116-2M288 332c38-16 76-16 116-2" stroke="#bfe3ef" stroke-width="14" stroke-linecap="round" fill="none"/>
+</svg>
