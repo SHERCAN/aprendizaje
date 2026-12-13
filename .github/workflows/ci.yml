@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  RUST_VERSION: "1.88"
+  RUST_VERSION: "1.100"
 
 jobs:
   fmt:

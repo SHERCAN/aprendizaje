@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RUST_VERSION: "1.88"
+  RUST_VERSION: "1.100"
   # URL base para GitHub Pages (repositorio de proyecto: /nombre-repo/)
   PUBLIC_URL: /aprendizaje/
 
