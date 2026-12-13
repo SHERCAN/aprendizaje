@@ -1,11 +1,9 @@
 use crate::ctx::{AppCtx, Screen};
 use crate::quiz_items::{image_options, vowel_image_options};
-use gloo_timers::future::TimeoutFuture;
 use lectura_domain::models::Word;
 use lectura_domain::text::normalize;
 use leptos::prelude::*;
 use std::time::Duration;
-use wasm_bindgen_futures::spawn_local;
 
 const VOWELS: [&str; 5] = ["a", "e", "i", "o", "u"];
 
@@ -40,7 +38,6 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
     let total = words.len();
     let (index, set_index) = signal(0usize);
     let (step, set_step) = signal(1u8);
-    let (active, set_active) = signal(None::<usize>);
     let (fills, set_fills) = signal(Vec::<String>::new());
     let (wrong, set_wrong) = signal(None::<String>);
     let (hint, set_hint) = signal(false);
@@ -54,7 +51,6 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
     };
 
     let advance = move || {
-        set_active.set(None);
         set_fills.set(Vec::new());
         set_wrong.set(None);
         set_hint.set(false);
@@ -72,20 +68,14 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
 
     let speak_word = move |_| {
         let word = current();
-        let syllables = word.syllables.clone();
         let audio_file = word.audio.as_ref().map(|a| a.file.clone());
         let text = word.text.clone();
         let audio = crate::audio::engine();
-        set_active.set(None);
-        spawn_local(async move {
-            for (position, syllable) in syllables.iter().enumerate() {
-                set_active.set(Some(position));
-                audio.say_slow(syllable);
-                TimeoutFuture::new(760).await;
-            }
-            set_active.set(None);
-            audio.play_clip(audio_file.as_deref(), &text);
-        });
+        // Reproduce la palabra completa de forma inmediata (voz lenta para modelado).
+        // El resaltado de sílabas es solo visual; no esperamos a que termine cada una.
+        audio.say_slow(&text);
+        // Si hay clip pregrabado, play_clip lo intenta y hace fallback a voz.
+        audio.play_clip(audio_file.as_deref(), &text);
     };
 
     let choose_chip = move |syllable: String| {
@@ -227,7 +217,7 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
 
                     <section class="lesson-body">
                         {match step_number {
-                            1 => step_one(&word, active, speak_word, set_step, set_fills),
+                            1 => step_one(&word, speak_word, set_step, set_fills),
                             2 if word.decodable => step_two(
                                 &word,
                                 fills,
@@ -262,7 +252,6 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
 
 fn step_one(
     word: &Word,
-    active: ReadSignal<Option<usize>>,
     speak: impl Fn(web_sys::MouseEvent) + Clone + 'static,
     set_step: WriteSignal<u8>,
     set_fills: WriteSignal<Vec<String>>,
@@ -286,16 +275,9 @@ fn step_one(
                     <div class="syllable-row" aria-label="Sílabas de la palabra">
                         {syllables
                             .iter()
-                            .enumerate()
-                            .map(|(position, syllable)| {
-                                let syllable = syllable.clone();
+                            .map(|syllable| {
                                 view! {
-                                    <span
-                                        class="syllable-tile"
-                                        class:active=move || active.get() == Some(position)
-                                    >
-                                        {syllable}
-                                    </span>
+                                    <span class="syllable-tile">{syllable.clone()}</span>
                                 }
                             })
                             .collect_view()}
