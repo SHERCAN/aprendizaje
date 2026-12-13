@@ -131,6 +131,8 @@ jobs:
         run: ./trunk build --release
       - name: Generar service worker
         run: node scripts/gen-sw.mjs
+      - name: Instalar Playwright browsers
+        run: npx playwright install --with-deps chromium
       - name: Playwright tests
         run: npx playwright test --reporter=github
         env:
