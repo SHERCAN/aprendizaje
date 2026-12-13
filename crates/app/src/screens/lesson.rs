@@ -1,4 +1,4 @@
-use crate::ctx::{AppCtx, Screen};
+﻿use crate::ctx::{AppCtx, Screen};
 use crate::quiz_items::{image_options, vowel_image_options};
 use lectura_domain::models::Word;
 use lectura_domain::text::normalize;
@@ -164,8 +164,8 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
                 if done.get() {
                     return view! {
                         <div class="lesson-done">
-                            <div class="celebration" aria-hidden="true">"🎉"</div>
-                            <h1>"¡Lección terminada!"</h1>
+                            <div class="celebration" aria-hidden="true">"!"</div>
+                            <h1>"!Lección terminada!"</h1>
                             <p class="lede">
                                 {format!("Practicaste {} palabras de este módulo.", total)}
                             </p>
@@ -211,7 +211,7 @@ pub fn LessonScreen(module_id: String) -> impl IntoView {
                             aria-label="Escuchar la palabra"
                             on:click=speak_word
                         >
-                            "🔊"
+                            "SON"
                         </button>
                     </header>
 
@@ -268,7 +268,10 @@ fn step_one(
 
     view! {
         <div class="step step-model">
-            <p class="step-kicker">"Paso 1 · Escucha y observa"</p>
+            <div class="step-visual" aria-label="Paso 1: Escucha y observa">
+                <span class="step-number" aria-hidden="true">1</span>
+                <span class="step-icon" aria-hidden="true">OID</span>
+            </div>
             <img class="word-image" src=image alt=alt />
             {if decodable {
                 view! {
@@ -276,25 +279,23 @@ fn step_one(
                         {syllables
                             .iter()
                             .map(|syllable| {
-                                view! {
-                                    <span class="syllable-tile">{syllable.clone()}</span>
-                                }
+                                view! { <span class="syllable-tile">{syllable.clone()}</span> }
                             })
                             .collect_view()}
                     </div>
                 }
                 .into_any()
             } else {
-                view! {
-                    <p class="word-display small" aria-label="Palabra">
-                        {word_text}
-                    </p>
-                }
+                view! { <p class="word-display small" aria-label="Palabra">{word_text}</p> }
                 .into_any()
             }}
             <div class="button-row">
-                <button class="btn btn-primary" on:click=speak>"Escuchar"</button>
-                <button class="btn btn-ghost" on:click=go_next>"Siguiente"</button>
+                <button class="btn btn-primary btn-icon" on:click=speak aria-label="Escuchar la palabra">
+                    <span aria-hidden="true">SON</span>
+                </button>
+                <button class="btn btn-ghost btn-icon" on:click=go_next aria-label="Siguiente paso">
+                    <span aria-hidden="true">>></span>
+                </button>
             </div>
         </div>
     }
@@ -315,7 +316,10 @@ fn step_two(
 
     view! {
         <div class="step step-assembly">
-            <p class="step-kicker">"Paso 2 · Conecta y arma"</p>
+            <div class="step-visual" aria-label="Paso 2: Conecta y arma">
+                <span class="step-number" aria-hidden="true">2</span>
+                <span class="step-icon" aria-hidden="true">+</span>
+            </div>
             <img class="word-image medium" src=image alt=alt />
             <div class="slots" aria-label="Espacios para las sílabas">
                 {(0..slot_count)
@@ -374,9 +378,11 @@ fn step_two_vowels(
 
     view! {
         <div class="step step-vowels">
-            <p class="step-kicker">"Paso 2 · Escucha el sonido inicial"</p>
+            <div class="step-visual" aria-label="Paso 2: Escucha el sonido inicial">
+                <span class="step-number" aria-hidden="true">2</span>
+                <span class="step-icon" aria-hidden="true">*</span>
+            </div>
             <img class="word-image medium" src=image alt=alt />
-            <p class="prompt">"¿Con qué vocal empieza?"</p>
             <div class="chips vowel-chips">
                 {VOWELS
                     .iter()
@@ -429,16 +435,19 @@ fn step_three(
 
     view! {
         <div class="step step-read">
-            <p class="step-kicker">"Paso 3 · Lee y asocia"</p>
+            <div class="step-visual" aria-label="Paso 3: Lee y asocia">
+                <span class="step-number" aria-hidden="true">3</span>
+                <span class="step-icon" aria-hidden="true">A</span>
+            </div>
             {if decodable {
                 view! {
-                    <p class="prompt">"Lee la palabra y toca su imagen"</p>
                     <p class="word-display" aria-label="Palabra para leer">{text}</p>
                     <button
-                        class="btn btn-ghost small"
+                        class="btn btn-ghost small btn-icon"
                         on:click=move |_| set_hint.update(|value| *value = !*value)
+                        aria-label="Mostrar pista de sílabas"
                     >
-                        "Pista de sílabas"
+                        <span aria-hidden="true">?</span>
                     </button>
                     <Show when=move || hint.get() fallback=|| ()>
                         <div class="syllable-row small">
@@ -454,7 +463,6 @@ fn step_three(
                 .into_any()
             } else {
                 view! {
-                    <p class="prompt">"Toca la imagen que empieza con esta vocal"</p>
                     <p class="vowel-display" aria-label="Vocal">{vowel}</p>
                 }
                 .into_any()

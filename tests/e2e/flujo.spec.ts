@@ -73,16 +73,27 @@ test("lección completa del módulo 0 y paso a la prueba", async ({ page }) => {
   await expect(page.getByTestId("lesson-screen")).toBeVisible();
 
   for (const [index, word] of WORDS.entries()) {
-    await expect(page.locator(".step-kicker")).toContainText("Paso 1");
+    // Paso 1: visual indicator with number 1 + ear icon
+    await expect(page.locator(".step-visual")).toBeVisible();
+    await expect(page.locator(".step-number")).toHaveText("1");
     if (index === 0) {
       await expect(page.getByAltText(word.alt)).toBeVisible();
     }
-    await page.getByRole("button", { name: "Siguiente" }).click();
+    // Click "Escuchar" (speaker icon button) - the one in the step button row
+    await page.locator('.step .btn-primary.btn-icon[aria-label="Escuchar la palabra"]').click();
+    await page.waitForTimeout(400);
+    // Click "Siguiente" (arrow button)
+    await page.locator('.step .btn-ghost.btn-icon[aria-label="Siguiente paso"]').click();
 
-    await expect(page.locator(".step-kicker")).toContainText("Paso 2");
-    await page.getByRole("button", { name: word.vowel, exact: true }).click();
+    // Paso 2: visual indicator with number 2 + puzzle/star icon
+    await expect(page.locator(".step-visual")).toBeVisible();
+    await expect(page.locator(".step-number")).toHaveText("2");
+    // Click vowel button (exact match)
+    await page.getByRole("button", { name: word.vowel.toUpperCase(), exact: true }).click();
 
-    await expect(page.locator(".step-kicker")).toContainText("Paso 3");
+    // Paso 3: visual indicator with number 3 + A icon
+    await expect(page.locator(".step-visual")).toBeVisible();
+    await expect(page.locator(".step-number")).toHaveText("3");
     await page
       .locator(".image-option")
       .filter({ has: page.getByAltText(word.alt) })
