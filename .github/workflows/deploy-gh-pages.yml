@@ -24,7 +24,7 @@ jobs:
     name: Build release
     runs-on: ubuntu-latest
     env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/target
+      CARGO_TARGET_DIR: /tmp/rust-target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
