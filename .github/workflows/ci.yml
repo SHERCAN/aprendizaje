@@ -10,13 +10,14 @@ permissions:
   contents: read
 
 env:
-  CARGO_TARGET_DIR: ${{ runner.temp }}/target
   RUST_VERSION: "1.88"
 
 jobs:
   fmt:
     name: Formato (cargo fmt)
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -29,6 +30,8 @@ jobs:
   clippy:
     name: Linter (cargo clippy)
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -46,6 +49,8 @@ jobs:
   test:
     name: Pruebas (cargo test)
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -61,6 +66,8 @@ jobs:
   curriculum-lint:
     name: Lint currículo (R1–R12)
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -76,6 +83,8 @@ jobs:
   wasm-check:
     name: Compilación WASM
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -92,6 +101,8 @@ jobs:
   e2e:
     name: Pruebas e2e (Playwright)
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/target
     needs: [fmt, clippy, test, curriculum-lint, wasm-check]
     steps:
       - uses: actions/checkout@v4
