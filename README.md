@@ -13,8 +13,13 @@ Rust + WASM + Leptos, PWA instalable. Sin cuentas, sin anuncios, sin telemetría
 
 ## Qué hace
 
-- 3 módulos fonéticos (vocales → M P L → S T N), 25 palabras base
-- Modelado por voz con SpeechSynthesis (solo voces en español)
+- **Ruta secuencial de 25 niveles**: una palabra por nivel, sin menús de módulos ni pruebas separadas
+- **Tres pasos por nivel**: escuchar el modelado → arrastrar las sílabas a su casilla → leer la palabra
+- **Audio en cada toque**: cada ficha se pronuncia al tocarla; al formar la palabra se lee completa y lenta
+- **Resaltado sincronizado**: la sílaba que suena se ilumina mientras se pronuncia
+- **Arrastre real con Pointer Events** (ratón, dedo y lápiz) con alternativa de tocar ficha y casilla
+- **Refuerzo amable**: sin pantallas de "perdiste"; el error devuelve la ficha y pronuncia la sílaba correcta
+- Modelado por voz con SpeechSynthesis (solo voces en español); si el equipo no tiene voz española, la app mantiene el resaltado y avisa en la zona adulta
 - Repetición espaciada SM-2 (cajas 1-5, umbral 80%)
 - Service worker precacha todo: WASM, fuentes, ilustraciones, iconos
 - Persistencia en IndexedDB (rexie) + export/import JSON
@@ -74,8 +79,8 @@ npx playwright test
 
 ```
 ├── crates/
-│   ├── domain/          # Modelos, currículo, scheduler SM-2, voz, migraciones
-│   ├── app/             # Leptos CSR (8 pantallas)
+│   ├── domain/          # Modelos, currículo, ruta de niveles, scheduler SM-2, voz
+│   ├── app/             # Leptos CSR (7 pantallas, juego continuo y arrastre)
 │   └── curriculum-lint/ # Validador R1-R12
 ├── assets/
 │   ├── curriculum/es-419/   # m00.json, m01.json, m02.json (editable)

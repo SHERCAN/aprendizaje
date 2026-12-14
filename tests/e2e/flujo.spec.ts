@@ -1,6 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+﻿import { expect, test, type Page } from "@playwright/test";
 
-const WORDS = [
+// Ruta del MVP: m00 (5 vocales) + m01 (8 palabras) + m02 (12 palabras).
+const TOTAL_LEVELS = 25;
+
+const VOWEL_WORDS = [
   { text: "avión", vowel: "A", alt: "Un avión de papel volando" },
   { text: "elefante", vowel: "E", alt: "Un elefante gris" },
   { text: "iglú", vowel: "I", alt: "Un iglú de hielo" },
@@ -21,7 +24,7 @@ async function startWithProfile(page: Page, name = "Sofía") {
   await expect(page.getByTestId("home-screen")).toBeVisible();
 }
 
-test("arranque, perfil nuevo y mapa de módulos", async ({ page }) => {
+test("arranque, perfil nuevo y camino secuencial", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -31,11 +34,14 @@ test("arranque, perfil nuevo y mapa de módulos", async ({ page }) => {
   await startWithProfile(page);
 
   await expect(page.getByRole("heading", { name: "Sofía" })).toBeVisible();
-  const modules = page.getByTestId("module-card");
-  await expect(modules).toHaveCount(3);
-  await expect(modules.nth(0)).toBeEnabled();
-  await expect(modules.nth(1)).toBeDisabled();
-  await expect(modules.nth(2)).toBeDisabled();
+  await expect(page.getByTestId("continue-button")).toHaveText("Empezar a leer");
+  await expect(page.locator(".path-node")).toHaveCount(TOTAL_LEVELS);
+
+  const nodes = page.locator(".path-node");
+  await expect(nodes.nth(0)).toHaveClass(/current/);
+  await expect(nodes.nth(0)).toBeEnabled();
+  await expect(nodes.nth(1)).toBeDisabled();
+  await expect(nodes.nth(1)).toHaveClass(/future/);
 
   expect(errors).toEqual([]);
 });
@@ -67,43 +73,92 @@ test("la compuerta adulta exige mantener pulsado y resolver una suma", async ({ 
   await expect(page.getByRole("heading", { name: "Zona adulta" })).toBeVisible();
 });
 
-test("lección completa del módulo 0 y paso a la prueba", async ({ page }) => {
+test("primer nivel completo: escuchar, tocar la vocal y leer", async ({ page }) => {
   await startWithProfile(page, "Lucía");
-  await page.getByTestId("module-card").first().click();
-  await expect(page.getByTestId("lesson-screen")).toBeVisible();
+  await page.getByTestId("continue-button").click();
 
-  for (const [index, word] of WORDS.entries()) {
-    // Paso 1: visual indicator with number 1 + ear icon
-    await expect(page.locator(".step-visual")).toBeVisible();
-    await expect(page.locator(".step-number")).toHaveText("1");
-    if (index === 0) {
-      await expect(page.getByAltText(word.alt)).toBeVisible();
+  await expect(page.getByTestId("play-screen")).toBeVisible();
+  await expect(page.locator(".progress-label")).toContainText("Nivel 1 de 25");
+  await expect(page.locator(".listen-step")).toBeVisible();
+  await expect(page.getByAltText(VOWEL_WORDS[0].alt)).toBeVisible();
+  await expect(page.locator(".word-display")).toHaveText("avión");
+
+  await page.getByTestId("listen-next").click();
+  await expect(page.locator(".build-step")).toBeVisible();
+  await expect(page.locator(".tray .chip")).toHaveCount(5);
+
+  // Tocar la ficha correcta la pronuncia y la coloca en la única casilla.
+  await page.getByRole("button", { name: "Sílaba A", exact: true }).click();
+  await expect(page.locator(".drop-slot.filled")).toHaveCount(1);
+
+  await expect(page.locator(".read-step")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".word-display.big")).toHaveText("avión");
+
+  await page.getByTestId("read-next").click();
+  await expect(page.locator(".listen-step")).toBeVisible();
+  await expect(page.getByAltText(VOWEL_WORDS[1].alt)).toBeVisible();
+  await expect(page.locator(".progress-label")).toContainText("Nivel 2 de 25");
+});
+
+test("el niño arrastra sílabas y avanza sin cambiar de pantalla", async ({ page }) => {
+  await startWithProfile(page, "Diego");
+  await page.getByTestId("continue-button").click();
+
+  // Completa los cinco niveles de vocales tocando la ficha correcta.
+  for (const [index, word] of VOWEL_WORDS.entries()) {
+    await expect(page.locator(".listen-step")).toBeVisible();
+    await expect(page.getByAltText(word.alt)).toBeVisible();
+    await page.getByTestId("listen-next").click();
+    await page.getByRole("button", { name: `Sílaba ${word.vowel}`, exact: true }).click();
+    await expect(page.locator(".read-step")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".word-display.big")).toHaveText(word.text);
+    if (index < VOWEL_WORDS.length - 1) {
+      await page.getByTestId("read-next").click();
     }
-    // Click "Escuchar" (speaker icon button) - the one in the step button row
-    await page.locator('.step .btn-primary.btn-icon[aria-label="Escuchar la palabra"]').click();
-    await page.waitForTimeout(400);
-    // Click "Siguiente" (arrow button)
-    await page.locator('.step .btn-ghost.btn-icon[aria-label="Siguiente paso"]').click();
-
-    // Paso 2: visual indicator with number 2 + puzzle/star icon
-    await expect(page.locator(".step-visual")).toBeVisible();
-    await expect(page.locator(".step-number")).toHaveText("2");
-    // Click vowel button (exact match)
-    await page.getByRole("button", { name: word.vowel.toUpperCase(), exact: true }).click();
-
-    // Paso 3: visual indicator with number 3 + A icon
-    await expect(page.locator(".step-visual")).toBeVisible();
-    await expect(page.locator(".step-number")).toHaveText("3");
-    await page
-      .locator(".image-option")
-      .filter({ has: page.getByAltText(word.alt) })
-      .click();
   }
 
-  await expect(page.locator(".lesson-done")).toBeVisible();
-  await page.getByTestId("go-quiz-button").click();
-  await expect(page.getByTestId("quiz-screen")).toBeVisible();
-  await expect(page.locator(".progress-label")).toContainText("Reto 1 de");
+  // El nivel 6 ya es una palabra con sílabas (mamá): arrastre real.
+  await page.getByTestId("read-next").click();
+  await expect(page.locator(".listen-step")).toBeVisible();
+  await expect(page.getByAltText("Una mamá sonriente")).toBeVisible();
+  await expect(page.locator(".syllable-tile")).toHaveCount(2);
+
+  await page.getByTestId("listen-next").click();
+  await expect(page.locator(".build-step")).toBeVisible();
+
+  const chip = page.getByRole("button", { name: "Sílaba ma", exact: true });
+  const firstSlot = page.locator('.drop-slot[data-slot="0"]');
+  await chip.dragTo(firstSlot);
+  await expect(page.locator(".drop-slot.filled")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Sílaba má", exact: true }).click();
+  await expect(page.locator(".read-step")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".word-display.big")).toHaveText("mamá");
+
+  await page.getByTestId("read-next").click();
+  await expect(page.locator(".progress-label")).toContainText("Nivel 7 de 25");
+});
+
+test("el progreso se conserva y el camino permite volver a un nivel", async ({ page }) => {
+  await startWithProfile(page, "Ana");
+  await page.getByTestId("continue-button").click();
+
+  await page.getByTestId("listen-next").click();
+  await page.getByRole("button", { name: "Sílaba A", exact: true }).click();
+  await expect(page.locator(".read-step")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("read-next").click();
+  await expect(page.locator(".listen-step")).toBeVisible();
+
+  await page.getByRole("button", { name: "Salir al inicio" }).click();
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+  await expect(page.getByTestId("continue-button")).toHaveText("Seguir leyendo");
+  await expect(page.locator(".continue-word")).toHaveText("elefante");
+
+  const doneNode = page.locator(".path-node.done");
+  await expect(doneNode).toHaveCount(1);
+  await doneNode.click();
+  await expect(page.locator(".progress-label")).toContainText("Nivel 1 de 25");
+  await expect(page.locator(".word-display")).toHaveText("avión");
 });
 
 test("service worker precarga todos los recursos", async ({ page }) => {

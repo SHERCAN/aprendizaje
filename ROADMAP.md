@@ -15,10 +15,10 @@ comprobación que debe estar en verde antes de pasar al siguiente.
 | Hito | Estado | Nota |
 |---|---|---|
 | H0. Definición | 🟡 En curso | Decisiones tomadas y documentadas en ADR; quedan por confirmar las decisiones pedagógicas. |
-| H1. Prototipo y ronda 1 | 🟡 Parcial | La mecánica de 3 pasos está implementada y jugable en la app Rust; falta la ronda con niños. |
+| H1. Prototipo y ronda 1 | 🟡 Parcial | Mecánica continua de 3 pasos, arrastre y audio en cada toque implementados; falta la ronda con niños. |
 | H2. Vertical slice | 🟢 Implementado | Lección completa, offline, PWA y despliegue en GitHub Pages configurados. |
 | H3. Contenido Módulos 0–2 | 🟡 Parcial | Currículo, linter e ilustraciones placeholder listos; falta audio humano y revisión pedagógica. |
-| H4. MVP funcional | 🟡 Parcial | Perfiles, lecciones, prueba, repaso espaciado, álbum, zona adulta, export/import y PWA implementados. |
+| H4. MVP funcional | 🟡 Parcial | Perfiles, ruta continua de niveles, repaso espaciado, álbum, zona adulta, export/import y PWA implementados. |
 | H5. Piloto | ⚪ Pendiente | Requiere dispositivos reales y niños. |
 | H6. Lanzamiento v1.0 | ⚪ Pendiente | Requiere revisión legal y pedagógica. |
 
@@ -49,8 +49,10 @@ Objetivo: cerrar las decisiones que condicionan el resto del trabajo.
 Objetivo: validar que un niño entiende la mecánica sin leer instrucciones.
 
 - [x] Flujo "Toca para empezar" con desbloqueo de audio.
-- [x] Lección de 3 pasos (escuchar → armar → leer/asociar).
-- [x] Alternativa táctil al arrastre (tocar ficha).
+- [x] Ruta continua de niveles (sin menú de módulos ni prueba aparte).
+- [x] Lección de 3 pasos (escuchar → arrastrar sílabas → leer).
+- [x] Arrastre real con Pointer Events y alternativa táctil (tocar ficha y casilla).
+- [x] Audio en cada toque: sílaba al tocarla, palabra al completarla y pista en el error.
 - [x] Feedback amable sin pantallas de "perdiste".
 - [x] Botones de 64 px mínimo y diseño responsive.
 - [x] `prefers-reduced-motion` y modo tranquilo.
@@ -106,8 +108,8 @@ sin errores, audio integrado y revisión pedagógica firmada.
 Objetivo: cumplir todos los criterios de aceptación de la sección 19.
 
 - [x] Perfiles locales (crear, elegir, eliminar) sin cuentas.
-- [x] Mapa de módulos con desbloqueo progresivo.
-- [x] Lecciones y prueba de dominio con banco de ítems.
+- [x] Camino de niveles con desbloqueo secuencial y reanudación.
+- [x] Niveles continuos de 3 pasos con consolidación por palabra.
 - [x] Dominio por sílaba (cajas Leitner) y repaso espaciado.
 - [x] Álbum de pegatinas.
 - [x] Zona adulta con compuerta de fricción.
@@ -173,8 +175,6 @@ Orden propuesto según valor y riesgo:
 | Alta | Grabar y sustituir audio TTS por voz humana | H3 |
 | Alta | Pruebas en iOS/iPadOS y elección de formato | H2 |
 | Alta | Revisión pedagógica y corrección de `luna` (ver `docs/pedagogia.md`) | H3 |
-| Media | Migrar lecciones a arrastre real con Pointer Events | H4 |
-| Media | Banco de ítems de prueba ampliado a 12–15 por módulo | H4 |
 | Media | Prueba de ubicación al crear perfil | H4 |
 | Media | Pruebas Playwright de offline y export/import | H4 |
 | Baja | Trazado de letras | Post-MVP |

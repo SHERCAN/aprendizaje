@@ -1,6 +1,7 @@
 //! Contexto global de la aplicación y navegación entre pantallas.
 
 use lectura_domain::models::{ModuleStatus, PersistedData, Profile, Settings, Word};
+use lectura_domain::path::Level;
 use lectura_domain::record_syllable;
 use leptos::prelude::*;
 
@@ -9,8 +10,8 @@ pub enum Screen {
     Start,
     Profiles,
     Home,
-    Lesson(String),
-    Quiz(String),
+    /// Juego continuo, empezando por el nivel indicado (0-based).
+    Play(usize),
     Album,
     ParentGate,
     ParentZone,
@@ -68,6 +69,48 @@ impl AppCtx {
         });
     }
 
+    /// Primera palabra de la ruta que el perfil todavía no ha completado.
+    /// Si ya completó todo, se vuelve al principio para repasar.
+    pub fn current_level_index(&self) -> usize {
+        let Some(profile) = self.active_profile() else {
+            return 0;
+        };
+        lectura_domain::learning_path()
+            .iter()
+            .position(|level| !Self::level_done_in(&profile, level))
+            .unwrap_or(0)
+    }
+
+    /// Hay niveles completados, para decidir si mostrar "Continuar" o "Jugar".
+    pub fn has_progress(&self) -> bool {
+        self.active_profile()
+            .map(|profile| {
+                lectura_domain::learning_path()
+                    .iter()
+                    .any(|level| Self::level_done_in(&profile, level))
+            })
+            .unwrap_or(false)
+    }
+
+    pub fn level_done(&self, level: &Level) -> bool {
+        self.active_profile()
+            .map(|profile| Self::level_done_in(&profile, level))
+            .unwrap_or(false)
+    }
+
+    fn level_done_in(profile: &Profile, level: &Level) -> bool {
+        profile
+            .modules
+            .get(&level.module_id)
+            .map(|progress| {
+                progress
+                    .words_done
+                    .iter()
+                    .any(|word_id| word_id == &level.word.id)
+            })
+            .unwrap_or(false)
+    }
+
     pub fn mark_word_learned(&self, module_id: &str, word: &Word, correct: bool) {
         let syllables: Vec<String> = if word.decodable {
             word.syllables.clone()
@@ -89,36 +132,22 @@ impl AppCtx {
                 if !progress.words_done.iter().any(|w| w == &word.id) {
                     progress.words_done.push(word.id.clone());
                 }
-            }
-        });
-    }
-
-    pub fn record_syllables(&self, syllables: &[String], correct: bool) {
-        self.data.update(|data| {
-            if let Some(profile) = data.active_mut() {
-                let lesson = profile.lesson_counter;
-                for syllable in syllables {
-                    record_syllable(profile, syllable, correct, lesson);
-                }
-            }
-        });
-    }
-
-    pub fn finish_quiz(&self, module_id: &str, score: u8, total: u8) {
-        self.data.update(|data| {
-            if let Some(profile) = data.active_mut() {
-                let passed = u16::from(score) * 5 >= u16::from(total) * 4;
-                let progress = profile.modules.entry(module_id.to_string()).or_default();
-                progress.best_score =
-                    Some(progress.best_score.map_or(score, |best| best.max(score)));
-                if passed {
+                // Un módulo se considera dominado cuando ya están todas sus
+                // palabras. La ruta visual no depende de esto, pero la zona
+                // adulta y el mapa de progreso sí lo leen.
+                if let Some(module) = lectura_domain::module_by_id(module_id)
+                    && progress.words_done.len() >= module.module.words.len()
+                {
                     progress.status = ModuleStatus::Completed;
                     progress.badge = true;
-                } else {
-                    progress.status = ModuleStatus::InProgress;
                 }
             }
         });
+    }
+
+    /// Cierra un nivel de la ruta continua y actualiza el progreso.
+    pub fn complete_level(&self, level: &Level) {
+        self.mark_word_learned(&level.module_id, &level.word, true);
     }
 
     pub fn unlock_module(&self, module_id: &str) {

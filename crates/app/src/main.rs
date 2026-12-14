@@ -1,14 +1,13 @@
 mod audio;
 mod ctx;
-mod quiz_items;
 mod screens;
 mod storage;
 
 use ctx::{AppCtx, Screen};
 use leptos::prelude::*;
 use screens::{
-    AlbumScreen, HomeScreen, LessonScreen, ParentGateScreen, ParentZoneScreen, ProfilesScreen,
-    QuizScreen, StartScreen,
+    AlbumScreen, HomeScreen, ParentGateScreen, ParentZoneScreen, PlayScreen, ProfilesScreen,
+    StartScreen,
 };
 
 fn main() {
@@ -55,8 +54,7 @@ fn App() -> impl IntoView {
                 Screen::Start => view! { <StartScreen/> }.into_any(),
                 Screen::Profiles => view! { <ProfilesScreen/> }.into_any(),
                 Screen::Home => view! { <HomeScreen/> }.into_any(),
-                Screen::Lesson(id) => view! { <LessonScreen module_id=id/> }.into_any(),
-                Screen::Quiz(id) => view! { <QuizScreen module_id=id/> }.into_any(),
+                Screen::Play(start) => view! { <PlayScreen start=start/> }.into_any(),
                 Screen::Album => view! { <AlbumScreen/> }.into_any(),
                 Screen::ParentGate => view! { <ParentGateScreen/> }.into_any(),
                 Screen::ParentZone => view! { <ParentZoneScreen/> }.into_any(),

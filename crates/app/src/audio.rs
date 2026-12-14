@@ -2,8 +2,7 @@
 //!
 //! En el MVP no hay grabaciones todavía, así que se usa `SpeechSynthesis` como
 //! respaldo. Cuando exista un `audio.file` en el currículo se intenta reproducir
-//! el clip; si falla, se vuelve a la voz del sistema. Esto permite integrar el
-//! audio humano sin cambiar la app.
+//! el clip; si falla, se vuelve a la voz del sistema.
 //!
 //! La voz se elige siempre en español. Nunca se deja que una voz inglesa lea
 //! palabras en español: si el dispositivo no tiene ninguna voz española, la app
@@ -11,11 +10,16 @@
 //! llega de forma asíncrona, así que si aún está vacía se espera al evento
 //! `voiceschanged` y se repite la pronunciación pendiente.
 //!
+//! Además de la lectura de una palabra completa, el motor sabe pronunciar una
+//! secuencia de sílabas y avisar por cada una: así la app puede resaltar la
+//! sílaba que suena. Ese resaltado es la pista didáctica principal.
+//!
 //! El motor vive en un `thread_local` porque los objetos de audio del navegador
 //! no son `Send`/`Sync`; el contexto de Leptos sí debe serlo.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Duration;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{
@@ -55,6 +59,8 @@ struct Inner {
     voice: RefCell<Option<SpeechSynthesisVoice>>,
     pending: RefCell<Option<(String, f32)>>,
     waiting_for_voices: Cell<bool>,
+    /// Cambia al interrumpir: las secuencias viejas dejan de avanzar.
+    generation: Cell<u32>,
 }
 
 impl AudioEngine {
@@ -66,6 +72,7 @@ impl AudioEngine {
                 voice: RefCell::new(None),
                 pending: RefCell::new(None),
                 waiting_for_voices: Cell::new(false),
+                generation: Cell::new(0),
             }),
         }
     }
@@ -102,7 +109,26 @@ impl AudioEngine {
 
     /// Pronunciación más lenta para el modelado inicial.
     pub fn say_slow(&self, text: &str) {
-        self.speak(text, 0.72);
+        self.speak(text, 0.7);
+    }
+
+    /// Pronuncia una sílaba con la cadencia del juego (sin resaltado).
+    pub fn say_syllable(&self, text: &str) {
+        self.speak(text, 0.78);
+    }
+
+    /// Detiene cualquier voz en curso.
+    pub fn stop(&self) {
+        self.bump_generation();
+        if let Some(synth) = self.synth() {
+            synth.cancel();
+        }
+    }
+
+    fn bump_generation(&self) -> u32 {
+        let next = self.inner.generation.get().wrapping_add(1);
+        self.inner.generation.set(next);
+        next
     }
 
     fn synth(&self) -> Option<SpeechSynthesis> {
@@ -141,6 +167,7 @@ impl AudioEngine {
     }
 
     fn speak(&self, text: &str, rate: f32) {
+        self.bump_generation();
         let Some(synth) = self.synth() else {
             return;
         };
@@ -175,7 +202,125 @@ impl AudioEngine {
         synth.speak(&utterance);
     }
 
+    /// Pronuncia una secuencia (sílabas y, opcionalmente, la palabra completa)
+    /// avisando al principio de cada pieza: `on_part(0)`, `on_part(1)`… y
+    /// `on_part(len)` al terminar, para que la app limpie el resaltado.
+    ///
+    /// Si no hay voz en español, la secuencia se reproduce en silencio con la
+    /// misma cadencia para que el resaltado visual siga siendo útil.
+    pub fn speak_parts(&self, parts: Vec<String>, rate: f32, on_part: Rc<dyn Fn(usize)>) {
+        let generation = self.bump_generation();
+        if parts.is_empty() {
+            on_part(0);
+            return;
+        }
+
+        let Some(synth) = self.synth() else {
+            self.silent_parts(parts, generation, on_part);
+            return;
+        };
+        synth.cancel();
+
+        let Some(voice) = self.voice() else {
+            self.silent_parts(parts, generation, on_part);
+            return;
+        };
+
+        self.speak_part_at(synth, voice, Rc::new(parts), rate, on_part, generation, 0);
+    }
+
+    fn silent_parts(&self, parts: Vec<String>, generation: u32, on_part: Rc<dyn Fn(usize)>) {
+        let parts = Rc::new(parts);
+        let engine = self.clone();
+        for index in 0..=parts.len() {
+            let engine = engine.clone();
+            let on_part = on_part.clone();
+            let total = parts.len();
+            let delay = 560 * index as u64;
+            leptos::prelude::set_timeout(
+                move || {
+                    if engine.inner.generation.get() == generation {
+                        on_part(index.min(total));
+                    }
+                },
+                Duration::from_millis(delay),
+            );
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn speak_part_at(
+        &self,
+        synth: SpeechSynthesis,
+        voice: SpeechSynthesisVoice,
+        parts: Rc<Vec<String>>,
+        rate: f32,
+        on_part: Rc<dyn Fn(usize)>,
+        generation: u32,
+        index: usize,
+    ) {
+        if self.inner.generation.get() != generation {
+            return;
+        }
+        if index >= parts.len() {
+            on_part(parts.len());
+            return;
+        }
+
+        on_part(index);
+        let Ok(utterance) = SpeechSynthesisUtterance::new_with_text(&parts[index]) else {
+            return;
+        };
+        utterance.set_lang(&voice.lang());
+        utterance.set_voice(Some(&voice));
+        utterance.set_rate(rate);
+        utterance.set_pitch(1.02);
+        utterance.set_volume(self.inner.volume.get());
+
+        let advance = {
+            let engine = self.clone();
+            let synth_next = synth.clone();
+            let voice_next = voice.clone();
+            let parts_next = parts.clone();
+            let on_part_next = on_part.clone();
+            Closure::<dyn FnMut()>::new(move || {
+                if engine.inner.generation.get() != generation {
+                    return;
+                }
+                // Pausa breve entre sílabas: ayuda a separarlas al escuchar.
+                let engine_next = engine.clone();
+                let synth_next = synth_next.clone();
+                let voice_next = voice_next.clone();
+                let parts_next = parts_next.clone();
+                let on_part_next = on_part_next.clone();
+                leptos::prelude::set_timeout(
+                    move || {
+                        engine_next.speak_part_at(
+                            synth_next,
+                            voice_next,
+                            parts_next,
+                            rate,
+                            on_part_next,
+                            generation,
+                            index + 1,
+                        );
+                    },
+                    Duration::from_millis(150),
+                );
+            })
+        };
+        utterance.set_onend(Some(advance.as_ref().unchecked_ref()));
+        utterance.set_onerror(Some(advance.as_ref().unchecked_ref()));
+        advance.forget();
+
+        synth.speak(&utterance);
+    }
+
     /// Intenta reproducir un clip; si no existe o falla, habla el texto.
+    ///
+    /// Queda disponible para cuando el currículo incluya grabaciones humanas
+    /// (`audio.file`); hoy ningún módulo las trae y la app usa la voz.
+    #[allow(dead_code)]
     pub fn play_clip(&self, file: Option<&str>, text: &str) {
         if let Some(file) = file
             && let Ok(audio) = HtmlAudioElement::new_with_src(file)

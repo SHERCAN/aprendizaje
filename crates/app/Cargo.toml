@@ -30,6 +30,8 @@ features = [
   "Window",
   "Document",
   "Element",
+  "DomRect",
+  "NodeList",
   "Node",
   "HtmlElement",
   "HtmlInputElement",

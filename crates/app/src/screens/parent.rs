@@ -373,7 +373,12 @@ pub fn ParentZoneScreen() -> impl IntoView {
                                 let progress = profile.modules.get(&module.id);
                                 let status = progress.map(|p| p.status).unwrap_or(ModuleStatus::Locked);
                                 let words_done = progress.map(|p| p.words_done.len()).unwrap_or(0);
-                                let best = progress.and_then(|p| p.best_score);
+                                let status_label = match status {
+                                    ModuleStatus::Locked => "Bloqueado",
+                                    ModuleStatus::Available => "Disponible",
+                                    ModuleStatus::InProgress => "En curso",
+                                    ModuleStatus::Completed => "Completado",
+                                };
                                 view! {
                                     <div class="module-progress-row">
                                         <span class="module-order small" aria-hidden="true">
@@ -383,13 +388,8 @@ pub fn ParentZoneScreen() -> impl IntoView {
                                             <p>{module.title.clone()}</p>
                                             <p class="fine-print">
                                                 {format!(
-                                                    "{:?} · {}/{} palabras{}",
-                                                    status,
-                                                    words_done,
+                                                    "{status_label} · {words_done} de {} palabras",
                                                     module.words.len(),
-                                                    best
-                                                        .map(|score| format!(" · mejor prueba: {score}/5"))
-                                                        .unwrap_or_default()
                                                 )}
                                             </p>
                                         </div>
