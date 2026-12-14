@@ -93,7 +93,8 @@ Objetivo: currículo completo del MVP con linter en verde.
 - [x] JSON de Módulos 0, 1 y 2 en `assets/curriculum/es-419/`.
 - [x] Ilustraciones SVG placeholder con texto alternativo y licencia.
 - [x] Frases decodificables y pseudopalabras.
-- [ ] Grabar audio humano (≈ 120–160 clips) según guía.
+- [x] Clips estáticos de sílabas, palabras y avisos con Piper `es_MX-claude-high` (Apache-2.0).
+- [ ] Grabar audio humano y sustituir los clips neuronales si la escucha no convence.
 - [ ] Reemplazar ilustraciones placeholder por definitivas (≈ 40–55 SVG).
 - [ ] Revisión pedagógica del currículo por docente/logopeda.
 - [ ] Integrar clips y `segments_ms` para resaltado karaoke.
@@ -172,7 +173,7 @@ Orden propuesto según valor y riesgo:
 
 | Prioridad | Tarea | Hito |
 |---|---|---|
-| Alta | Grabar y sustituir audio TTS por voz humana | H3 |
+| Alta | Grabar voz humana si la voz neural no convence (el pipeline de audios ya está listo) | H3 |
 | Alta | Pruebas en iOS/iPadOS y elección de formato | H2 |
 | Alta | Revisión pedagógica y corrección de `luna` (ver `docs/pedagogia.md`) | H3 |
 | Media | Prueba de ubicación al crear perfil | H4 |

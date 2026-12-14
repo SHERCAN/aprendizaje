@@ -1,6 +1,6 @@
 {
   "name": "aprendizaje",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Juego offline para aprender a leer con sílabas (Rust + WASM + Leptos).",
   "type": "module",

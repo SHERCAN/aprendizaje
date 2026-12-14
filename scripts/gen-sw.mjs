@@ -7,7 +7,7 @@
 // hashes) sin mantener una lista a mano. La versión de la caché se deriva
 // del contenido del listado: cada build distinto invalida la caché vieja.
 import { createHash } from "node:crypto";
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,10 +29,14 @@ const files = walk(dist)
   })
   .sort();
 
-const version = createHash("sha256")
-  .update(files.join("\n"))
-  .digest("hex")
-  .slice(0, 12);
+const hash = createHash("sha256");
+for (const file of files) {
+  // Se hashea el nombre y el contenido: así un cambio de CSS, de audio o de
+  // cualquier asset copiado invalida la caché aunque conserve el nombre.
+  hash.update(file);
+  hash.update(readFileSync(join(dist, file)));
+}
+const version = hash.digest("hex").slice(0, 12);
 
 const precache = ["", ...files].map((file) => (file ? `./${file}` : "./"));
 

@@ -1,30 +1,78 @@
-//! Motor de audio: voz, clips pregrabados y efectos breves.
+//! Motor de audio: clips estáticos, voz del sistema y efectos breves.
 //!
-//! En el MVP no hay grabaciones todavía, así que se usa `SpeechSynthesis` como
-//! respaldo. Cuando exista un `audio.file` en el currículo se intenta reproducir
-//! el clip; si falla, se vuelve a la voz del sistema.
+//! El juego trae los audios de sílabas, palabras y avisos empaquetados en
+//! `assets/audio` (WAV generados con Piper). Así suena igual en Windows,
+//! Android o iPad aunque el sistema no tenga una voz en español.
 //!
-//! La voz se elige siempre en español. Nunca se deja que una voz inglesa lea
-//! palabras en español: si el dispositivo no tiene ninguna voz española, la app
-//! prefiere el silencio y avisa en la zona adulta. En Chromium la lista de voces
-//! llega de forma asíncrona, así que si aún está vacía se espera al evento
+//! `SpeechSynthesis` queda solo como respaldo para contenido nuevo que aún no
+//! tenga clip. La voz se elige siempre en español y nunca se deja que una voz
+//! inglesa lea palabras en español. En Chromium la lista de voces llega de
+//! forma asíncrona, así que si aún está vacía se espera al evento
 //! `voiceschanged` y se repite la pronunciación pendiente.
 //!
-//! Además de la lectura de una palabra completa, el motor sabe pronunciar una
+//! Además de la lectura de una palabra completa, el motor sabe reproducir una
 //! secuencia de sílabas y avisar por cada una: así la app puede resaltar la
 //! sílaba que suena. Ese resaltado es la pista didáctica principal.
 //!
 //! El motor vive en un `thread_local` porque los objetos de audio del navegador
 //! no son `Send`/`Sync`; el contexto de Leptos sí debe serlo.
 
+use serde::Deserialize;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::OnceLock;
 use std::time::Duration;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{
     AudioContext, HtmlAudioElement, SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice,
 };
+
+/// Manifiesto generado por `scripts/generate-audio.py`.
+#[derive(Debug, Deserialize)]
+struct AudioManifest {
+    #[serde(default)]
+    syllables: HashMap<String, String>,
+    #[serde(default)]
+    words: HashMap<String, String>,
+    #[serde(default)]
+    prompts: HashMap<String, String>,
+}
+
+static MANIFEST: OnceLock<AudioManifest> = OnceLock::new();
+
+fn manifest() -> &'static AudioManifest {
+    MANIFEST.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../assets/audio/es-419/manifest.json"))
+            .expect("manifiesto de audio embebido y válido")
+    })
+}
+
+fn audio_key(text: &str) -> String {
+    lectura_domain::text::normalize(text.trim())
+}
+
+fn syllable_path(text: &str) -> Option<&'static str> {
+    manifest()
+        .syllables
+        .get(&audio_key(text))
+        .map(String::as_str)
+}
+
+fn word_path(text: &str) -> Option<&'static str> {
+    manifest().words.get(&audio_key(text)).map(String::as_str)
+}
+
+/// Un fragmento del modelado: primero se busca como palabra y luego como
+/// sílaba. Así «mamá» usa el clip de palabra y «ma» el de sílaba.
+fn part_path(text: &str) -> Option<&'static str> {
+    word_path(text).or_else(|| syllable_path(text))
+}
+
+fn noop_part() -> Rc<dyn Fn(usize)> {
+    Rc::new(|_| {})
+}
 
 thread_local! {
     static ENGINE: AudioEngine = AudioEngine::new();
@@ -61,6 +109,8 @@ struct Inner {
     waiting_for_voices: Cell<bool>,
     /// Cambia al interrumpir: las secuencias viejas dejan de avanzar.
     generation: Cell<u32>,
+    /// Clip que está sonando, para poder detenerlo al cambiar de paso.
+    clip_audio: RefCell<Option<HtmlAudioElement>>,
 }
 
 impl AudioEngine {
@@ -73,6 +123,7 @@ impl AudioEngine {
                 pending: RefCell::new(None),
                 waiting_for_voices: Cell::new(false),
                 generation: Cell::new(0),
+                clip_audio: RefCell::new(None),
             }),
         }
     }
@@ -107,19 +158,37 @@ impl AudioEngine {
         self.speak(text, 0.95);
     }
 
-    /// Pronunciación más lenta para el modelado inicial.
+    /// Pronuncia una palabra: clip estático si existe, voz como respaldo.
     pub fn say_slow(&self, text: &str) {
-        self.speak(text, 0.7);
+        match word_path(text) {
+            Some(path) => self.play_clip_sequence(vec![path.to_string()], noop_part()),
+            None => self.speak(text, 0.7),
+        }
     }
 
-    /// Pronuncia una sílaba con la cadencia del juego (sin resaltado).
+    /// Pronuncia una sílaba: clip estático si existe, voz como respaldo.
     pub fn say_syllable(&self, text: &str) {
-        self.speak(text, 0.78);
+        match syllable_path(text) {
+            Some(path) => self.play_clip_sequence(vec![path.to_string()], noop_part()),
+            None => self.speak(text, 0.78),
+        }
     }
 
-    /// Detiene cualquier voz en curso.
+    /// Reproduce un aviso del juego (`build_initial`, `build_syllables`,
+    /// `finished`). Si no hay clip, usa la voz del sistema.
+    pub fn say_prompt(&self, id: &str, fallback: &str) {
+        match manifest().prompts.get(id) {
+            Some(path) => self.play_clip_sequence(vec![path.clone()], noop_part()),
+            None => self.say(fallback),
+        }
+    }
+
+    /// Detiene cualquier audio en curso (clips y voz).
     pub fn stop(&self) {
         self.bump_generation();
+        if let Some(audio) = self.inner.clip_audio.borrow().as_ref() {
+            let _ = audio.pause();
+        }
         if let Some(synth) = self.synth() {
             synth.cancel();
         }
@@ -202,19 +271,108 @@ impl AudioEngine {
         synth.speak(&utterance);
     }
 
+    /// Reproduce una lista de clips en orden. Avisa con `on_part(0)`,
+    /// `on_part(1)`… al empezar cada uno y `on_part(len)` al terminar.
+    pub fn play_clip_sequence(&self, paths: Vec<String>, on_part: Rc<dyn Fn(usize)>) {
+        let generation = self.bump_generation();
+        self.stop_current_audio();
+        if let Some(synth) = self.synth() {
+            synth.cancel();
+        }
+        if paths.is_empty() {
+            on_part(0);
+            return;
+        }
+        self.play_clip_at(Rc::new(paths), 0, generation, on_part);
+    }
+
+    fn stop_current_audio(&self) {
+        if let Some(audio) = self.inner.clip_audio.borrow().as_ref() {
+            let _ = audio.pause();
+        }
+        self.inner.clip_audio.replace(None);
+    }
+
+    fn play_clip_at(
+        &self,
+        paths: Rc<Vec<String>>,
+        index: usize,
+        generation: u32,
+        on_part: Rc<dyn Fn(usize)>,
+    ) {
+        if self.inner.generation.get() != generation {
+            return;
+        }
+        if index >= paths.len() {
+            on_part(paths.len());
+            self.inner.clip_audio.replace(None);
+            return;
+        }
+
+        on_part(index);
+        let Ok(audio) = HtmlAudioElement::new_with_src(&paths[index]) else {
+            self.play_clip_at(paths, index + 1, generation, on_part);
+            return;
+        };
+        audio.set_volume(self.inner.volume.get() as f64);
+
+        let advance = {
+            let engine = self.clone();
+            let paths_next = paths.clone();
+            let on_part_next = on_part.clone();
+            Closure::<dyn FnMut()>::new(move || {
+                if engine.inner.generation.get() != generation {
+                    return;
+                }
+                // Pausa breve para que las sílabas no se peguen al escuchar.
+                let engine_next = engine.clone();
+                let paths_next = paths_next.clone();
+                let on_part_next = on_part_next.clone();
+                leptos::prelude::set_timeout(
+                    move || {
+                        if engine_next.inner.generation.get() != generation {
+                            return;
+                        }
+                        engine_next.play_clip_at(paths_next, index + 1, generation, on_part_next);
+                    },
+                    Duration::from_millis(120),
+                );
+            })
+        };
+        audio.set_onended(Some(advance.as_ref().unchecked_ref()));
+        audio.set_onerror(Some(advance.as_ref().unchecked_ref()));
+        advance.forget();
+
+        self.inner.clip_audio.replace(Some(audio.clone()));
+        if audio.play().is_err() {
+            self.play_clip_at(paths, index + 1, generation, on_part);
+        }
+    }
+
     /// Pronuncia una secuencia (sílabas y, opcionalmente, la palabra completa)
     /// avisando al principio de cada pieza: `on_part(0)`, `on_part(1)`… y
     /// `on_part(len)` al terminar, para que la app limpie el resaltado.
     ///
-    /// Si no hay voz en español, la secuencia se reproduce en silencio con la
-    /// misma cadencia para que el resaltado visual siga siendo útil.
+    /// Si hay clips estáticos para todas las piezas, se usan; si no, se cae a
+    /// la voz del sistema (o a silencio con la misma cadencia, para no perder
+    /// el resaltado cuando el equipo no tiene voz en español).
     pub fn speak_parts(&self, parts: Vec<String>, rate: f32, on_part: Rc<dyn Fn(usize)>) {
-        let generation = self.bump_generation();
         if parts.is_empty() {
             on_part(0);
             return;
         }
 
+        let clip_paths = parts
+            .iter()
+            .map(|part| part_path(part))
+            .collect::<Option<Vec<&'static str>>>();
+        if let Some(paths) = clip_paths {
+            let paths = paths.into_iter().map(str::to_string).collect();
+            self.play_clip_sequence(paths, on_part);
+            return;
+        }
+
+        let generation = self.bump_generation();
         let Some(synth) = self.synth() else {
             self.silent_parts(parts, generation, on_part);
             return;
@@ -316,30 +474,6 @@ impl AudioEngine {
         synth.speak(&utterance);
     }
 
-    /// Intenta reproducir un clip; si no existe o falla, habla el texto.
-    ///
-    /// Queda disponible para cuando el currículo incluya grabaciones humanas
-    /// (`audio.file`); hoy ningún módulo las trae y la app usa la voz.
-    #[allow(dead_code)]
-    pub fn play_clip(&self, file: Option<&str>, text: &str) {
-        if let Some(file) = file
-            && let Ok(audio) = HtmlAudioElement::new_with_src(file)
-        {
-            audio.set_volume(self.inner.volume.get() as f64);
-            let engine = self.clone();
-            let fallback = text.to_string();
-            let on_error = Closure::<dyn FnMut()>::new(move || {
-                engine.speak(&fallback, 0.9);
-            });
-            audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-            on_error.forget();
-            if audio.play().is_ok() {
-                return;
-            }
-        }
-        self.speak(text, 0.9);
-    }
-
     /// Efecto breve de acierto o de reintento amable.
     pub fn chime(&self, success: bool) {
         let (first, second) = if success {
@@ -418,19 +552,73 @@ pub fn voice_status() -> VoiceStatus {
 pub fn voice_hint() -> String {
     match voice_status() {
         VoiceStatus::Ready(name) => format!(
-            "Voz del sistema: {name}. Se usa como respaldo mientras llegan las grabaciones."
+            "El juego usa sus propios audios. La voz del sistema ({name}) solo se usa \
+             como respaldo para contenido sin clip."
         ),
         VoiceStatus::Pending => {
-            "El navegador aún está cargando las voces; la pronunciación puede tardar unos segundos."
+            "El juego usa sus propios audios. La voz del sistema se está cargando y \
+             solo se usará como respaldo para contenido sin clip."
                 .to_string()
         }
         VoiceStatus::NoSpanish => {
-            "Este dispositivo no tiene una voz en español instalada. La app no usará una voz en \
-             inglés; puedes añadir una voz española en los ajustes del sistema."
+            "El juego usa sus propios audios, así que funciona igual sin voz instalada. \
+             Este dispositivo no tiene una voz en español para el contenido nuevo que aún no \
+             tenga clip."
                 .to_string()
         }
         VoiceStatus::Unsupported => {
-            "Este navegador no ofrece voz sintética; se usarán los sonidos de la app.".to_string()
+            "El juego usa sus propios audios. Este navegador no ofrece voz sintética \
+             para contenido nuevo sin clip."
+                .to_string()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn every_curriculum_sound_has_a_clip() {
+        let manifest = manifest();
+        for module in lectura_domain::mvp_modules() {
+            for word in &module.module.words {
+                assert!(
+                    manifest.words.contains_key(&audio_key(&word.text)),
+                    "falta el audio de la palabra {}",
+                    word.text
+                );
+                for syllable in word
+                    .syllables
+                    .iter()
+                    .chain(word.syllable_distractors.iter())
+                {
+                    assert!(
+                        manifest.syllables.contains_key(&audio_key(syllable)),
+                        "falta el audio de la sílaba {syllable}"
+                    );
+                }
+            }
+        }
+        for id in ["build_initial", "build_syllables", "finished"] {
+            assert!(manifest.prompts.contains_key(id), "falta el aviso {id}");
+        }
+    }
+
+    #[test]
+    fn every_manifest_file_exists() {
+        let assets = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join("assets");
+        let manifest = manifest();
+        for path in manifest
+            .syllables
+            .values()
+            .chain(manifest.words.values())
+            .chain(manifest.prompts.values())
+        {
+            assert!(assets.join(path).exists(), "no existe {path}");
         }
     }
 }

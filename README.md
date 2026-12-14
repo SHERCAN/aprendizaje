@@ -15,11 +15,12 @@ Rust + WASM + Leptos, PWA instalable. Sin cuentas, sin anuncios, sin telemetría
 
 - **Ruta secuencial de 25 niveles**: una palabra por nivel, sin menús de módulos ni pruebas separadas
 - **Tres pasos por nivel**: escuchar el modelado → arrastrar las sílabas a su casilla → leer la palabra
-- **Audio en cada toque**: cada ficha se pronuncia al tocarla; al formar la palabra se lee completa y lenta
+- **Audio en cada toque**: cada ficha suena al tocarla; al formar la palabra se lee completa y lenta
+- **Audios empaquetados**: sílabas, palabras y avisos en WAV (voz neuronal Piper es_MX), sin depender de la voz del sistema
 - **Resaltado sincronizado**: la sílaba que suena se ilumina mientras se pronuncia
 - **Arrastre real con Pointer Events** (ratón, dedo y lápiz) con alternativa de tocar ficha y casilla
 - **Refuerzo amable**: sin pantallas de "perdiste"; el error devuelve la ficha y pronuncia la sílaba correcta
-- Modelado por voz con SpeechSynthesis (solo voces en español); si el equipo no tiene voz española, la app mantiene el resaltado y avisa en la zona adulta
+- Modelado por voz de respaldo con SpeechSynthesis (solo voces en español) para contenido sin clip
 - Repetición espaciada SM-2 (cajas 1-5, umbral 80%)
 - Service worker precacha todo: WASM, fuentes, ilustraciones, iconos
 - Persistencia en IndexedDB (rexie) + export/import JSON
@@ -84,11 +85,13 @@ npx playwright test
 │   └── curriculum-lint/ # Validador R1-R12
 ├── assets/
 │   ├── curriculum/es-419/   # m00.json, m01.json, m02.json (editable)
+│   ├── audio/es-419/        # WAV de sílabas, palabras y avisos + manifiesto
 │   ├── fonts/               # Andika 400/700 woff2 + OFL.txt
 │   ├── illustrations/       # 25 SVGs placeholder (emoji + label)
 │   └── icons/               # favicon.svg + PNG 192/512/maskable
 ├── styles/main.css        # Hoja única, variables CSS, tema cálido
 ├── scripts/
+│   ├── generate-audio.py     # Regenera los WAV con Piper
 │   ├── gen-placeholders.mjs  # Genera ilustraciones
 │   ├── gen-icons.ps1         # Genera PNGs desde SVG
 │   ├── gen-sw.mjs            # Genera sw.js con precache exacto
@@ -103,15 +106,31 @@ npx playwright test
 El currículo está en `assets/curriculum/es-419/*.json`. Cada palabra:
 - `text`, `syllables`, `image`, `image_alt`, `audio` (opcional), `decodable`, `sight_word`
 
-Para añadir palabras: edita JSON → `cargo run -p curriculum-lint` → rebuild.
+Para añadir palabras: edita JSON → `cargo run -p curriculum-lint` → regenera
+audios con `scripts/generate-audio.py` → rebuild. El campo `audio` del JSON no
+es necesario: los clips se resuelven por texto normalizado en `assets/audio`.
 
-## Voz del sistema
+## Audio
+
+El juego trae sus propios WAV en `assets/audio/es-419/`:
+
+- Sílabas y vocales (`syllables/`), palabras (`words/`) y avisos (`prompts/`).
+- Voz **es_MX-claude-high** de [Piper](https://github.com/OHF-Voice/piper1-gpl),
+  modelo Apache-2.0. Ver `assets/audio/es-419/NOTICE.md`.
+- `manifest.json` mapea cada texto normalizado a su archivo; lo genera
+  `scripts/generate-audio.py`.
+
+Así el sonido es idéntico en Windows, Android e iPad y el juego funciona sin
+conexión aunque el sistema no tenga voces en español. `SpeechSynthesis` queda
+solo como respaldo para contenido nuevo que aún no tenga clip.
+
+## Voz del sistema (respaldo)
 
 Selección en `crates/domain/src/voice.rs`:
 1. Solo voces con `lang` que empiece por `es` / `es-`
 2. Prefiere variantes latinoamericanas (`es-419`, `es-MX`, `es-US`…)
 3. Prefiere voces `local_service = true` (offline)
-4. Sin voz española → silencio + aviso en Zona Adulta
+4. Sin voz española → la app mantiene los audios grabados y avisa en Zona Adulta
 
 ## Despliegue
 
@@ -129,6 +148,8 @@ Habilitar Pages → Source: GitHub Actions en settings/pages.
 
 - Código: MIT OR Apache-2.0 (`LICENSE`)
 - Fuente Andika: SIL OFL 1.1 (`assets/fonts/OFL.txt`)
+- Audio: WAV generados con Piper (MIT) y voz `es_MX-claude-high`
+  (Apache-2.0, ver `assets/audio/es-419/NOTICE.md`)
 - Dependencias: MIT/Apache-2.0
 
 Sin CDN, sin suscripciones, sin pagos. 100% auto-contenido.

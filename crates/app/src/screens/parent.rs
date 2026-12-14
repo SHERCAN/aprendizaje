@@ -632,6 +632,13 @@ pub fn ParentZoneScreen() -> impl IntoView {
                     "Si instalaste la app, las actualizaciones se aplican aquí. Nunca se recarga una lección en curso."
                 </p>
             </section>
+
+            <p class="fine-print" style="text-align: center">
+                {format!(
+                    "Aprendo a leer · versión {} · audio es_MX-claude-high",
+                    env!("CARGO_PKG_VERSION")
+                )}
+            </p>
         </main>
     }
 }

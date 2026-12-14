@@ -74,6 +74,19 @@ test("la compuerta adulta exige mantener pulsado y resolver una suma", async ({ 
 });
 
 test("primer nivel completo: escuchar, tocar la vocal y leer", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__audioPlayed = [];
+    const original = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const source = this.currentSrc || this.src;
+      const promise = original.call(this);
+      promise
+        .then(() => (window as any).__audioPlayed.push(source))
+        .catch(() => {});
+      return promise;
+    };
+  });
+
   await startWithProfile(page, "Lucía");
   await page.getByTestId("continue-button").click();
 
@@ -86,6 +99,25 @@ test("primer nivel completo: escuchar, tocar la vocal y leer", async ({ page }) 
   await page.getByTestId("listen-next").click();
   await expect(page.locator(".build-step")).toBeVisible();
   await expect(page.locator(".tray .chip")).toHaveCount(5);
+
+  // Una ficha equivocada suena y no se coloca: audio real, sin castigo.
+  const wrongAudio = page.waitForRequest((request) =>
+    request.url().endsWith("/audio/es-419/syllables/o.wav"),
+  );
+  await page.getByRole("button", { name: "Sílaba O", exact: true }).click();
+  await wrongAudio;
+  await expect(page.locator(".drop-slot.filled")).toHaveCount(0);
+
+  // El clip estático se reproduce de verdad (no solo se descarga).
+  await expect
+    .poll(async () =>
+      page.evaluate(() =>
+        ((window as any).__audioPlayed as string[]).some((source) =>
+          source.includes("audio/es-419/syllables/o.wav"),
+        ),
+      ),
+    )
+    .toBe(true);
 
   // Tocar la ficha correcta la pronuncia y la coloca en la única casilla.
   await page.getByRole("button", { name: "Sílaba A", exact: true }).click();
@@ -161,6 +193,21 @@ test("el progreso se conserva y el camino permite volver a un nivel", async ({ p
   await expect(page.locator(".word-display")).toHaveText("avión");
 });
 
+test("los audios estáticos están empaquetados y se sirven", async ({ page }) => {
+  await page.goto("/");
+  const files = [
+    "audio/es-419/manifest.json",
+    "audio/es-419/words/avion.wav",
+    "audio/es-419/syllables/ma.wav",
+    "audio/es-419/prompts/build-syllables.wav",
+  ];
+  for (const file of files) {
+    const response = await page.request.get(file);
+    expect(response.status(), file).toBe(200);
+    expect((await response.body()).length, file).toBeGreaterThan(500);
+  }
+});
+
 test("service worker precarga todos los recursos", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("start-button")).toBeVisible();
@@ -178,5 +225,17 @@ test("service worker precarga todos los recursos", async ({ page }) => {
         return (await cache.keys()).length;
       })
     )
-    .toBeGreaterThan(10);
+    .toBeGreaterThan(50);
+
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const keys = await caches.keys();
+        if (keys.length === 0) return false;
+        const cache = await caches.open(keys[0]);
+        const requests = await cache.keys();
+        return requests.some((request) => request.url.includes("audio/es-419/words/avion.wav"));
+      })
+    )
+    .toBe(true);
 });

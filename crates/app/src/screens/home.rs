@@ -5,28 +5,10 @@
 
 use crate::ctx::{AppCtx, Screen, avatar_emoji};
 use leptos::prelude::*;
-use std::time::Duration;
 
 #[component]
 pub fn HomeScreen() -> impl IntoView {
     let ctx = use_context::<AppCtx>().expect("contexto de la app");
-    let (voice_warning, set_voice_warning) = signal(false);
-
-    // Aviso para la persona adulta si el equipo no puede pronunciar en
-    // español. Se comprueba tras un momento para dar tiempo a que el
-    // navegador publique su lista de voces.
-    Effect::new(move |_| {
-        set_timeout(
-            move || {
-                let status = crate::audio::voice_status();
-                set_voice_warning.set(matches!(
-                    status,
-                    crate::audio::VoiceStatus::NoSpanish | crate::audio::VoiceStatus::Unsupported
-                ));
-            },
-            Duration::from_millis(1500),
-        );
-    });
 
     view! {
         <main class="screen home-screen" data-testid="home-screen">
@@ -172,12 +154,6 @@ pub fn HomeScreen() -> impl IntoView {
                             {next_label}
                         </button>
                     </section>
-
-                    <Show when=move || voice_warning.get() fallback=|| ()>
-                        <p class="voice-warning" role="status">
-                            "🔈 Para que las palabras suenen, activa una voz en español en los ajustes del dispositivo."
-                        </p>
-                    </Show>
 
                     <p class="path-label">"Tu camino de palabras"</p>
                     <section class="path-map" aria-label="Niveles del camino">

@@ -119,12 +119,18 @@ pub fn PlayScreen(start: usize) -> impl IntoView {
             }
             Step::Build => {
                 set_active.set(None);
-                let prompt = if level.kind == LevelKind::InitialSound {
-                    "Arrastra la vocal con la que empieza la palabra."
+                let (prompt_id, prompt) = if level.kind == LevelKind::InitialSound {
+                    (
+                        "build_initial",
+                        "Arrastra la vocal con la que empieza la palabra.",
+                    )
                 } else {
-                    "Arrastra las sílabas en orden para armar la palabra."
+                    (
+                        "build_syllables",
+                        "Arrastra las sílabas en orden para armar la palabra.",
+                    )
                 };
-                crate::audio::engine().say(prompt);
+                crate::audio::engine().say_prompt(prompt_id, prompt);
             }
         }
     });
@@ -234,7 +240,7 @@ pub fn PlayScreen(start: usize) -> impl IntoView {
         if next >= total {
             set_finished.set(true);
             crate::audio::engine().chime(true);
-            crate::audio::engine().say("¡Terminaste el camino! ¡Muy bien!");
+            crate::audio::engine().say_prompt("finished", "¡Terminaste el camino! ¡Muy bien!");
             return;
         }
         let next_level = &path[next];
